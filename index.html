@@ -1,0 +1,198 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4bd18">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<title>DELAMBEATS Sonidos</title>
+<style>
+:root{--y:#f4bd18;--k:#111;--p:#1d1d20;--l:#38383d;--g:#a5a5aa;--t:#f3f3f1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--k);color:var(--t);font:16px/1.35 ui-monospace,"Roboto Mono",Menlo,monospace;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+header{background:var(--y);color:#111;display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+header b{flex:1;font-size:17px;line-height:1.1}
+#go{background:#111;color:var(--y);border:0;border-radius:4px;font-weight:700;min-height:44px;padding:0 14px}
+#go.on{background:none;color:#111;border:2px solid #111}
+#st{padding:8px 12px;min-height:38px;font-size:14px;background:var(--p);overflow-wrap:anywhere}
+#st.e{background:#5a1d12;color:#fff}
+progress{display:block;width:100%;height:5px;border:0;appearance:none;background:var(--l)}
+progress[hidden]{display:none}
+progress::-webkit-progress-bar{background:var(--l)}
+progress::-webkit-progress-value{background:var(--y)}
+.tools{display:flex;gap:8px;padding:8px 12px}
+.tools input[type=search]{flex:1;min-width:0;background:var(--p);border:1px solid var(--l);border-radius:4px;padding:0 10px;height:44px}
+.tools button{background:var(--p);border:1px solid var(--l);border-radius:4px;height:44px;padding:0 12px;white-space:nowrap}
+#dirs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none;flex:none}
+#dirs:empty{display:none}
+#dirs button{background:none;border:1px solid var(--l);border-radius:20px;padding:0 14px;height:36px;white-space:nowrap;font-size:14px;flex:none}
+#dirs button[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
+#list{flex:1;overflow-y:auto;min-height:90px;margin:0;padding:0;list-style:none;border-top:1px solid var(--l)}
+#list button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid #26262a;padding:0 12px;min-height:48px}
+#list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{color:var(--g)}
+#list button[aria-pressed=true]{background:var(--y);color:#111}
+#list button[aria-pressed=true] small{color:#111}
+#list p{padding:16px 12px;margin:0;color:var(--g)}
+#dst{flex:none;background:var(--p);border-top:2px solid var(--y);padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#dst h2{font-size:14px;margin:0 0 8px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#src{width:100%;margin-bottom:6px}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.d{background:#2b2b30;border:1px solid var(--l);border-radius:4px;min-height:50px;padding:4px 6px;text-align:left;font-size:12px;overflow:hidden;min-width:0}
+.d i{font-style:normal;color:var(--g);display:block}
+.d b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.d.has b{color:var(--y);font-weight:700}
+.d.ready{border-color:var(--y)}
+.d.now{background:var(--y);color:#111}.d.now b,.d.now i{color:#111}
+#del[aria-pressed=true]{background:#5a1d12;border-color:#ff9282}
+.h{display:flex;gap:8px;align-items:flex-start}.h h2{flex:1;padding-top:8px}
+#del{background:none;border:1px solid var(--l);border-radius:4px;min-height:36px;padding:0 10px;font-size:13px}
+:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media(min-width:760px) and (min-height:500px){body{max-width:760px;margin:auto}}
+@media(max-height:560px) and (orientation:landscape){.d{min-height:34px}.d i{display:inline}}
+</style>
+<header><b>DELAMBEATS<br>Sonidos</b><button id="go">Conectar</button></header>
+<div id="st" role="status">Une el móvil y el FM-1 con un cable USB-C de datos y pulsa Conectar.</div>
+<progress id="pr" max="1" value="0" hidden></progress>
+<div class="tools"><button id="add">+ Archivos</button><button id="dir">+ Carpeta</button><input type="search" id="q" placeholder="Buscar" aria-label="Buscar sonidos"></div>
+<div id="dirs"></div>
+<ul id="list"></ul>
+<section id="dst"><div class="h"><h2 id="sel">Toca un sonido para oírlo</h2><button id="del" aria-pressed="false">Quitar</button></div>
+<button class="d" id="src" data-i="16"><i>MUESTRA PARA TROCEAR</i><b>Vacía</b></button><div id="pads"></div></section>
+<input type="file" id="f" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.ogg" multiple hidden>
+<input type="file" id="fd" webkitdirectory multiple hidden>
+<script id="core">
+"use strict";
+const RATE = 22050, HEAD = 32;
+function pack7(b){const o=[];let a=0,n=0;for(const x of b){a|=x<<n;n+=8;while(n>=7){o.push(a&127);a>>=7;n-=7}}if(n)o.push(a&127);return o}
+function unpack7(b){const o=[];let a=0,n=0;for(const x of b){a|=(x&127)<<n;n+=7;if(n>=8){o.push(a&255);a>>=8;n-=8}}return o}
+function frame(cmd,body){let s=0;for(const x of body)s+=x;const n=body.length;return Uint8Array.from([0xF0,...pack7([0,0x59,cmd,n&255,n>>8&255,n>>16&255,...body,~s&255]),0xF7])}
+function parse(m){if(m[0]!==0xF0||m[m.length-1]!==0xF7)return null;const u=unpack7(m.slice(1,-1));if(u.length<7||u[0]||u[1]!==0x59)return null;const n=u[3]|u[4]<<8|u[5]<<16;if(u.length<n+7)return null;const b=u.slice(6,6+n);let s=0;for(const x of b)s+=x;return(~s&255)===u[6+n]?{cmd:u[2],b}:null}
+const T=(()=>{const t=[];for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t.push(c>>>0)}return t})();
+function crc32(b){let c=~0;for(const x of b)c=T[(c^x)&255]^c>>>8;return ~c>>>0}
+function ulaw(v){let s=Math.max(-32635,Math.min(32635,Math.round(v*32767))),g=0;if(s<0){g=128;s=-s}s+=132;let e=7;for(let m=0x4000;e&&!(s&m);m>>=1)e--;return~(g|e<<4|s>>e+3&15)&255}
+const le16=n=>[n&255,n>>8&255],le32=n=>[n&255,n>>>8&255,n>>>16&255,n>>>24&255];
+const rd32=(b,i)=>(b[i]|b[i+1]<<8|b[i+2]<<16|b[i+3]<<24)>>>0;
+const cname=s=>s.replace(/\.[^.]*$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9 +#.\-]/g," ").replace(/ +/g," ").trim().slice(0,15)||"SONIDO";
+/* mono en coma flotante a 22050 Hz -> el archivo del FM-1. trim: quita el silencio de los lados (pads) */
+function makeFile(x,name,trim,max){
+  let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
+  if(pk<1e-4)throw Error("está en silencio");
+  let a=0,b=x.length;
+  if(trim){while(a<b&&Math.abs(x[a])<pk*.02)a++;a=Math.max(0,a-22);while(b>a+64&&Math.abs(x[b-1])<pk*.004)b--}
+  const cut=b-a>max;if(cut)b=a+max;
+  const n=b-a;if(n<64)throw Error("es demasiado corto");
+  const o=new Uint8Array(HEAD+n);o.set([0x44,0x4C,0x42,0x31,...le32(n),...le32(RATE)]);
+  [...cname(name)].forEach((c,i)=>o[16+i]=c.charCodeAt(0));
+  const g=.95/pk;
+  for(let i=0;i<n;i++)o[HEAD+i]=ulaw(x[a+i]*g*Math.min(1,(n-1-i)/64));
+  return{data:o,cut,secs:n/RATE};
+}
+const WHY={1:"El FM-1 está ocupado: para el beat y sal de las páginas PENDRIVE y MICRO.",3:"El FM-1 no lo permite.",4:"No cabe: borra algún sonido.",5:"Llegó dañado. Repite.",6:"No se pudo guardar: falta sitio en la memoria.",7:"Se perdió el orden. Repite."};
+class FM1{
+  constructor(send){this.send=send;this.wait=null}
+  got(m){const p=parse(m);if(p&&this.wait&&p.cmd===this.wait.cmd&&this.wait.ok(p.b)){const w=this.wait;this.wait=null;w.res(p.b)}}
+  async ask(cmd,body,ok=()=>true,tries=4,ms=1500){
+    for(let t=0;t<tries;t++){
+      const r=await new Promise(res=>{const h=setTimeout(()=>{this.wait=null;res(null)},ms);this.wait={cmd,ok,res:b=>{clearTimeout(h);res(b)}};this.send(frame(cmd,body))});
+      if(r)return r;
+    }
+    throw Error("El FM-1 no contesta. Mira el cable y vuelve a conectar.");
+  }
+  async file(op,i,rest=[],ms){const r=await this.ask(0x61,[op,...le16(i),...rest],b=>b[0]===op&&(b[2]|b[3]<<8)===i,4,ms);if(r[1]&&!(op===4&&r[1]===7)){const e=Error(WHY[r[1]]||"Error "+r[1]);e.code=r[1];throw e}return r}
+  async hello(){const b=await this.ask(0x60,[3],()=>true,1,700);const s=String.fromCharCode(...b.slice(13)).split("\0");return{name:s[1],extras:s[3]}}
+  async info(i){const r=await this.file(0,i);const size=rd32(r,8),room=rd32(r,12);let name="";
+    if(size){const h=(await this.file(1,i,[...le32(0),...le16(HEAD)])).slice(8);name=String.fromCharCode(...h.slice(16,32)).split("\0")[0];return{size,room,name,secs:rd32(h,4)/rd32(h,8)}}
+    return{size,room,name,secs:0}}
+  async put(i,d,prog=()=>{}){
+    const c=crc32(d);let r=await this.file(3,i,[...le32(d.length),...le32(c)],4000),at=rd32(r,4);
+    while(at<d.length){const n=Math.min(512,d.length-at);r=await this.file(4,i,[...le32(at),...d.slice(at,at+n)],3000);at=rd32(r,4);prog(at/d.length)}
+    await this.file(5,i,[],4000);
+  }
+  async del(i){await this.file(6,i,[],4000)}
+}
+if(typeof module!=="undefined")module.exports={FM1,makeFile,frame,parse,crc32,ulaw,RATE};
+</script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),cells=[],AUDIO=/\.(wav|aiff?|mp3|m4a|flac|ogg)$/i;
+let dev=null,busy=false,lib=[],cur=null,folder="",delMode=false,db=null,ac=null,player=null;
+const say=(t,e)=>{$("st").textContent=t;$("st").className=e?"e":""};
+/* ---- biblioteca: se queda en el movil */
+const open=()=>new Promise((r,j)=>{const q=indexedDB.open("sonidos",1);q.onupgradeneeded=()=>q.result.createObjectStore("s",{keyPath:"id"});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const tx=(m,f)=>new Promise((r,j)=>{const t=db.transaction("s",m),q=f(t.objectStore("s"));t.oncomplete=()=>r(q&&q.result);t.onerror=t.onabort=()=>j(t.error)});
+async function addFiles(fs){
+  const a=[...fs].filter(f=>AUDIO.test(f.name)&&!f.name.startsWith("."));if(!a.length)return say("Ahí no hay sonidos (WAV, MP3, AIFF, M4A, FLAC u OGG).",1);
+  say(`Guardando ${a.length} sonidos…`);let n=0;
+  for(const f of a){const p=(f.webkitRelativePath||"").split("/").slice(0,-1).join("/")||"Sueltos",id=p+"/"+f.name;
+    try{const buf=await f.arrayBuffer();await tx("readwrite",s=>s.put({id,name:f.name,dir:p,size:f.size,blob:new Blob([buf],{type:f.type})}));
+      const o={id,name:f.name,dir:p,size:f.size},k=lib.findIndex(x=>x.id===id);k<0?lib.push(o):lib[k]=o;n++}
+    catch(e){draw();return say(`Guardados ${n} de ${a.length}. No queda sitio en el móvil.`,1)}}
+  navigator.storage?.persist?.();draw();say(`${n} sonidos en la biblioteca. Toca uno para oírlo.`)}
+function draw(){
+  lib.sort((a,b)=>a.id.localeCompare(b.id,"es",{numeric:true}));
+  const ds=[...new Set(lib.map(x=>x.dir))];if(folder&&!ds.includes(folder))folder="";
+  $("dirs").replaceChildren(...(ds.length>1?["",...ds]:[]).map(d=>{const b=document.createElement("button");b.textContent=d?d.split("/").pop():"Todo";b.setAttribute("aria-pressed",d===folder);b.onclick=()=>{folder=d;draw()};return b}));
+  const q=$("q").value.toLowerCase(),v=lib.filter(x=>(!folder||x.dir===folder)&&x.name.toLowerCase().includes(q));
+  $("list").replaceChildren(...v.map(x=>{const li=document.createElement("li"),b=document.createElement("button"),s=document.createElement("span"),k=document.createElement("small");
+    s.textContent=x.name.replace(/\.[^.]*$/,"");k.textContent=x.size>1e6?(x.size/1e6).toFixed(1)+" MB":Math.ceil(x.size/1e3)+" KB";b.append(s,k);b.setAttribute("aria-pressed",cur===x);b.onclick=()=>choose(x,b);li.append(b);return li}));
+  if(!v.length){const p=document.createElement("p");p.textContent=lib.length?"Nada con ese nombre.":"Añade tu carpeta de bombos, cajas y samples. Se queda guardada en el móvil.";$("list").append(p)}}
+async function decode(x){
+  const r=await tx("readonly",s=>s.get(x.id)),c=new OfflineAudioContext(1,1,44100);
+  try{return await c.decodeAudioData(await r.blob.arrayBuffer())}catch{throw Error("el móvil no sabe abrir este archivo")}}
+async function mono(b){const len=Math.min(b.duration,30),o=new OfflineAudioContext(1,Math.max(1,Math.ceil(len*RATE)),RATE),m=o.createBuffer(1,b.length,b.sampleRate),x=m.getChannelData(0);
+  for(let k=0;k<b.numberOfChannels;k++){const y=b.getChannelData(k);for(let n=0;n<x.length;n++)x[n]+=y[n]/b.numberOfChannels}
+  const s=o.createBufferSource();s.buffer=m;s.connect(o.destination);s.start();return(await o.startRendering()).getChannelData(0)}
+const hush=()=>{if(player){try{player.stop()}catch{}player=null}};
+async function choose(x,b){
+  const again=cur===x&&player;hush();cur=x;mode(false);
+  document.querySelectorAll("#list button").forEach(e=>e.setAttribute("aria-pressed",e===b));
+  $("sel").textContent=`${x.name.replace(/\.[^.]*$/,"")} → toca un pad`;cells.forEach(c=>c.classList.add("ready"));
+  if(again)return;ac=ac||new AudioContext();ac.resume();
+  try{const a=await decode(x);if(cur!==x)return;hush();player=ac.createBufferSource();player.buffer=a;player.connect(ac.destination);const p=player;p.onended=()=>{if(player===p)player=null};p.start()}
+  catch(e){say(`${x.name}: ${e.message}`,1)}}
+function mode(d){delMode=d;$("del").setAttribute("aria-pressed",d);if(d)$("sel").textContent="Toca lo que quieras quitar del FM-1"}
+$("del").onclick=()=>{hush();mode(!delMode);if(!delMode)$("sel").textContent=cur?`${cur.name.replace(/\.[^.]*$/,"")} → toca un pad`:"Toca un sonido para oírlo"};
+/* ---- FM-1 */
+for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const i=r*4+c,d=document.createElement("button");d.className="d";d.dataset.i=i;d.innerHTML=`<i>${i+1}</i><b>De fábrica</b>`;$("pads").append(d)}
+document.querySelectorAll(".d").forEach(d=>{cells[+d.dataset.i]=d;d.onclick=()=>touch(+d.dataset.i)});
+let room=0;
+async function show(i){const f=await dev.info(i),d=cells[i];room=f.room;d.classList.toggle("has",!!f.size);d.querySelector("b").textContent=f.size?(i>15?`${f.name} · ${f.secs.toFixed(1)} s`:f.name):i>15?"Vacía":"De fábrica"}
+async function touch(i){
+  if(busy)return;if(!dev)return say("Primero conecta el FM-1.",1);if(!delMode&&!cur)return say("Primero toca un sonido de la lista.",1);
+  busy=true;hush();const where=i>15?"la muestra":"el pad "+(i+1);cells[i].classList.add("now");
+  try{
+    if(delMode){await dev.del(i);await show(i);say(i>15?"Muestra quitada.":`El pad ${i+1} vuelve al sonido de fábrica.`)}
+    else{const x=cur;say(`Enviando ${x.name}…`);$("pr").value=0;$("pr").hidden=false;const s=await mono(await decode(x));await show(i);
+      const max=Math.min(room-HEAD,i>15?1e9:RATE*4);if(max<RATE/20)throw Error("no queda sitio en el FM-1. Quita algún sonido.");
+      const z=makeFile(s,x.name,i<16,max);await dev.put(i,z.data,p=>$("pr").value=p);await show(i);
+      say(`Listo: ya está en ${where}.`+(z.cut?` Recortado a ${z.secs.toFixed(1)} s para que quepa.`:""))}
+  }catch(e){say(e.message,1);if(/no contesta/.test(e.message))off()}
+  $("pr").hidden=true;cells[i].classList.remove("now");busy=false}
+function off(){dev=null;$("go").textContent="Conectar";$("go").className=""}
+$("go").onclick=async()=>{
+  if(busy)return;
+  if(!navigator.requestMIDIAccess)return say("Este navegador no puede hablar con el FM-1. Abre la app con Chrome.",1);
+  busy=true;let a;try{a=await navigator.requestMIDIAccess({sysex:true})}catch{busy=false;return say("Hace falta permitir los dispositivos MIDI. Acepta el aviso, o cámbialo en los permisos del sitio.",1)}
+  say("Buscando el FM-1…");let old=false;off();
+  for(const o of a.outputs.values()){for(const inp of a.inputs.values()){
+      const d=new FM1(m=>o.send(m));let buf=[];
+      try{await o.open();await inp.open();inp.onmidimessage=e=>{for(const x of e.data){if(x===0xF0)buf=[];buf.push(x);if(x===0xF7){d.got(buf);buf=[]}}};
+        const h=await d.hello();if(/daw=1/.test(h.extras)){dev=d;break}old=true}catch{}
+      inp.onmidimessage=null}
+    if(dev)break}
+  if(!dev){busy=false;return say(old?"Ese FM-1 tiene otro programa. Hace falta DELAMBEATS FM1 DAW.":"No encuentro el FM-1. Mira que esté encendido, que el cable sea de datos y que el móvil tenga OTG activado.",1)}
+  a.onstatechange=e=>{if(e.port.state==="disconnected"&&dev){off();say("FM-1 desconectado.",1)}};
+  try{for(let i=16;i>=0;i--)await show(i);$("go").textContent="Conectado";$("go").className="on";say("Conectado. Toca un sonido y después un pad.")}catch(e){off();say(e.message,1)}
+  busy=false};
+$("add").onclick=()=>$("f").click();$("dir").onclick=()=>$("fd").click();
+for(const k of["f","fd"])$(k).onchange=e=>{const l=[...e.target.files];e.target.value="";if(l.length)addFiles(l)};
+$("q").oninput=draw;
+const ready=(async()=>{try{db=await open();lib=(await tx("readonly",s=>s.getAll())).map(({id,name,dir,size})=>({id,name,dir,size}))}catch{say("Este navegador no deja guardar la biblioteca.",1)}draw()})();
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script>
+</html>
