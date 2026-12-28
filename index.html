@@ -48,9 +48,10 @@ progress::-webkit-progress-value{background:var(--y)}
 .d.has b{color:var(--y);font-weight:700}
 .d.ready{border-color:var(--y)}
 .d.now{background:var(--y);color:#111}.d.now b,.d.now i{color:#111}
+#lofi[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y);font-weight:700}
 #del[aria-pressed=true]{background:#5a1d12;border-color:#ff9282}
 .h{display:flex;gap:8px;align-items:flex-start}.h h2{flex:1;padding-top:8px}
-#del{background:none;border:1px solid var(--l);border-radius:4px;min-height:36px;padding:0 10px;font-size:13px}
+#del,#lofi{background:none;border:1px solid var(--l);border-radius:4px;min-height:36px;padding:0 10px;font-size:13px}
 :focus-visible{outline:3px solid #fff;outline-offset:-3px}
 @media(min-width:760px) and (min-height:500px){body{max-width:760px;margin:auto}}
 @media(max-height:560px) and (orientation:landscape){.d{min-height:34px}.d i{display:inline}}
@@ -61,7 +62,7 @@ progress::-webkit-progress-value{background:var(--y)}
 <div class="tools"><button id="add">+ Archivos</button><button id="dir">+ Carpeta</button><input type="search" id="q" placeholder="Buscar" aria-label="Buscar sonidos"></div>
 <div id="dirs"></div>
 <ul id="list"></ul>
-<section id="dst"><div class="h"><h2 id="sel">Toca un sonido para oírlo</h2><button id="del" aria-pressed="false">Quitar</button></div>
+<section id="dst"><div class="h"><h2 id="sel">Toca un sonido para oírlo</h2><button id="lofi" aria-pressed="false">LO-FI</button><button id="del" aria-pressed="false">Quitar</button></div>
 <div id="top"><button class="d" id="src" data-i="16"><i>MUESTRA PARA TROCEAR</i><b>Vacía</b></button><button class="d" id="lst" data-i="17"><i>+ LISTA DEL FM-1</i><b>Para elegir allí</b></button></div><div id="pads"></div></section>
 <input type="file" id="f" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.ogg" multiple hidden>
 <input type="file" id="fd" webkitdirectory multiple hidden>
@@ -78,19 +79,19 @@ function ulaw(v){let s=Math.max(-32635,Math.min(32635,Math.round(v*32767))),g=0;
 const le16=n=>[n&255,n>>8&255],le32=n=>[n&255,n>>>8&255,n>>>16&255,n>>>24&255];
 const rd32=(b,i)=>(b[i]|b[i+1]<<8|b[i+2]<<16|b[i+3]<<24)>>>0;
 const cname=s=>s.replace(/\.[^.]*$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9 +#.\-]/g," ").replace(/ +/g," ").trim().slice(0,15)||"SONIDO";
-/* mono en coma flotante a 22050 Hz -> el archivo del FM-1. trim: quita el silencio de los lados (pads) */
-function makeFile(x,name,trim,max){
+/* mono en coma flotante a `rate` Hz -> el archivo del FM-1. trim: quita el silencio de los lados (pads) */
+function makeFile(x,name,trim,max,rate=RATE){
   let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
   if(pk<1e-4)throw Error("está en silencio");
   let a=0,b=x.length;
   if(trim){while(a<b&&Math.abs(x[a])<pk*.02)a++;a=Math.max(0,a-22);while(b>a+64&&Math.abs(x[b-1])<pk*.004)b--}
   const cut=b-a>max;if(cut)b=a+max;
   const n=b-a;if(n<64)throw Error("es demasiado corto");
-  const o=new Uint8Array(HEAD+n);o.set([0x44,0x4C,0x42,0x31,...le32(n),...le32(RATE)]);
+  const o=new Uint8Array(HEAD+n);o.set([0x44,0x4C,0x42,0x31,...le32(n),...le32(rate)]);
   [...cname(name)].forEach((c,i)=>o[16+i]=c.charCodeAt(0));
   const g=.95/pk;
   for(let i=0;i<n;i++)o[HEAD+i]=ulaw(x[a+i]*g*Math.min(1,(n-1-i)/64));
-  return{data:o,cut,secs:n/RATE};
+  return{data:o,cut,secs:n/rate};
 }
 const WHY={1:"El FM-1 está ocupado: para el beat y sal de las páginas PENDRIVE y MICRO.",3:"El FM-1 no lo permite.",4:"No cabe: borra algún sonido.",5:"Llegó dañado. Repite.",6:"No se pudo guardar: falta sitio en la memoria.",7:"Se perdió el orden. Repite."};
 class FM1{
@@ -147,9 +148,12 @@ function draw(){
 async function decode(x){
   const r=await tx("readonly",s=>s.get(x.id)),c=new OfflineAudioContext(1,1,44100);
   try{return await c.decodeAudioData(await r.blob.arrayBuffer())}catch{throw Error("el móvil no sabe abrir este archivo")}}
-async function mono(b){const len=Math.min(b.duration,30),o=new OfflineAudioContext(1,Math.max(1,Math.ceil(len*RATE)),RATE),m=o.createBuffer(1,b.length,b.sampleRate),x=m.getChannelData(0);
+/* a mono y a `rate`: se quitan antes los agudos que no caben, y luego se coge una muestra de cada 2 o de cada 4 */
+async function mono(b,rate){const n=Math.ceil(Math.min(b.duration,30)*44100),o=new OfflineAudioContext(1,Math.max(1,n),44100),m=o.createBuffer(1,b.length,44100),x=m.getChannelData(0);
   for(let k=0;k<b.numberOfChannels;k++){const y=b.getChannelData(k);for(let n=0;n<x.length;n++)x[n]+=y[n]/b.numberOfChannels}
-  const s=o.createBufferSource();s.buffer=m;s.connect(o.destination);s.start();return(await o.startRendering()).getChannelData(0)}
+  const s=o.createBufferSource();s.buffer=m;let p=s;
+  for(const q of[.51,.60,.90,2.56]){const f=o.createBiquadFilter();f.type="lowpass";f.frequency.value=rate*.42;f.Q.value=20*Math.log10(q);p.connect(f);p=f}
+  p.connect(o.destination);s.start();const y=(await o.startRendering()).getChannelData(0),d=44100/rate;return Float32Array.from({length:Math.ceil(y.length/d)},(_,i)=>y[i*d])}
 const hush=()=>{if(player){try{player.stop()}catch{}player=null}};
 async function choose(x,b){
   const again=cur===x&&player;hush();cur=x;mode(false);
@@ -160,6 +164,11 @@ async function choose(x,b){
   catch(e){say(`${x.name}: ${e.message}`,1)}}
 function mode(d){delMode=d;$("del").setAttribute("aria-pressed",d);if(d)$("sel").textContent="Toca lo que quieras quitar del FM-1"}
 $("del").onclick=()=>{hush();mode(!delMode);if(!delMode)$("sel").textContent=cur?`${cur.name.replace(/\.[^.]*$/,"")} → toca un pad`:"Toca un sonido para oírlo"};
+/* LO-FI: la mitad de calidad, la mitad de sitio */
+let lofi=false;try{lofi=localStorage.lofi==="1"}catch{}
+$("lofi").setAttribute("aria-pressed",lofi);
+$("lofi").onclick=()=>{lofi=!lofi;$("lofi").setAttribute("aria-pressed",lofi);try{localStorage.lofi=lofi?"1":"0"}catch{}
+  say(lofi?"LO-FI: cabe el doble de segundos y suena más oscuro.":"Calidad normal.")};
 /* ---- FM-1 */
 for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const i=r*4+c,d=document.createElement("button");d.className="d";d.dataset.i=i;d.innerHTML=`<i>${i+1}</i><b>De fábrica</b>`;$("pads").append(d)}
 document.querySelectorAll(".d").forEach(d=>{cells[+d.dataset.i]=d;d.onclick=()=>touch(+d.dataset.i)});
@@ -172,10 +181,10 @@ async function touch(i){
   busy=true;hush();const where=i>16?"la lista del FM-1":i>15?"la muestra":"el pad "+(i+1);cells[i].classList.add("now");
   try{
     if(delMode){await dev.del(i);await show(i);say(i>15?"Muestra quitada.":`El pad ${i+1} vuelve al sonido de fábrica.`)}
-    else{const x=cur;say(`Enviando ${x.name}…`);$("pr").value=0;$("pr").hidden=false;const s=await mono(await decode(x));let to=i;
+    else{const x=cur;say(`Enviando ${x.name}…`);$("pr").value=0;$("pr").hidden=false;const rate=lofi?RATE/2:RATE,s=await mono(await decode(x),rate);let to=i;
       if(i>16){to=(await show(i)).at;if(to<0)throw Error("La lista está llena: 32 sonidos.");room=(await dev.info(to)).room}else await show(i);
-      const max=Math.min(room-HEAD,i>15?1e9:RATE*4);if(max<RATE/20)throw Error("no queda sitio en el FM-1. Quita algún sonido.");
-      const z=makeFile(s,x.name,i!==16,max);await dev.put(to,z.data,p=>$("pr").value=p);await show(i);
+      const max=Math.min(room-HEAD,i>15?1e9:rate*4);if(max<rate/20)throw Error("no queda sitio en el FM-1. Quita algún sonido.");
+      const z=makeFile(s,x.name,i!==16,max,rate);await dev.put(to,z.data,p=>$("pr").value=p);await show(i);
       say(`Listo: ya está en ${where}.`+(z.cut?` Recortado a ${z.secs.toFixed(1)} s para que quepa.`:""))}
   }catch(e){say(e.message,1);if(/no contesta/.test(e.message))off()}
   $("pr").hidden=true;cells[i].classList.remove("now");busy=false}
