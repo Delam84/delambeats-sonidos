@@ -74,7 +74,7 @@ progress::-webkit-progress-value{background:var(--y)}
 @media(min-width:760px) and (min-height:500px){body{max-width:760px;margin:auto}}
 @media(max-height:560px) and (orientation:landscape){.d{min-height:34px}.d i{display:inline}}
 </style>
-<header><b>DELAMBEATS<br>Sonidos <small>v5.2</small></b><button id="inst" hidden>Instalar</button><button id="go">Conectar</button></header>
+<header><b>DELAMBEATS<br>Sonidos <small>v5.3</small></b><button id="inst" hidden>Instalar</button><button id="go">Conectar</button></header>
 <div id="st" role="status">Une el móvil y el FM-1 con un cable USB-C de datos y pulsa Conectar.</div>
 <progress id="pr" max="1" value="0" hidden></progress>
 <div class="tools"><button id="add">+ Archivos</button><button id="dir">+ Carpeta</button><input type="search" id="q" placeholder="Buscar" aria-label="Buscar sonidos"></div>
@@ -277,17 +277,17 @@ $("ed").onclose=()=>{tk++;hush();cancelAnimationFrame(raf);ed=null};
 $("e-del").onclick=async()=>{const b=$("e-del"),x=ed.item;if(!/Toca/.test(b.textContent)){b.textContent="Toca otra vez: lo borra";return}
   try{await tx("readwrite",s=>s.delete(x.id));lib=lib.filter(q=>q!==x);cur=null;cells.forEach(c=>c.classList.remove("ready"));$("sel").textContent="Toca un sonido para oírlo";$("ed").close();draw();say(`Borrado del móvil: ${x.name}`)}catch{view("No se ha podido borrar.")}};
 /* ---- FM-1 */
-for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const i=r*4+c,d=document.createElement("button");d.className="d";d.dataset.i=i;d.innerHTML=`<i>${i+1}</i><b>De fábrica</b>`;$("pads").append(d)}
+for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const i=r*4+c,d=document.createElement("button");d.className="d";d.dataset.i=i;d.innerHTML=`<i>${i+1}</i><b>Vacío</b>`;$("pads").append(d)}
 document.querySelectorAll(".d").forEach(d=>{cells[+d.dataset.i]=d;d.onclick=()=>touch(+d.dataset.i)});
 let room=0;
 async function show(i){if(i>16){const l=await dev.list();cells[17].classList.toggle("has",!!l.n);cells[17].querySelector("b").textContent=`${l.n} de 32`;return l}
-  const f=await dev.info(i),d=cells[i];room=f.room;d.classList.toggle("has",!!f.size);d.querySelector("b").textContent=f.size?(i>15?`${f.name} · ${f.secs.toFixed(1)} s`:f.name):i>15?"Vacía":"De fábrica"}
+  const f=await dev.info(i),d=cells[i];room=f.room;d.classList.toggle("has",!!f.size);d.querySelector("b").textContent=f.size?(i>15?`${f.name} · ${f.secs.toFixed(1)} s`:f.name):i>15?"Vacía":"Vacío"}
 async function touch(i,sent){
   if(busy)return;if(grab&&!sent)return listen(i);if(!dev)return say("Primero conecta el FM-1.",1);if(!delMode&&!cur)return say("Primero toca un sonido de la lista.",1);
   if(delMode&&i>16)return say("Los de la lista se borran en el FM-1: LISTA, carpeta MIOS, LFO dos veces.");
   busy=true;hush();const where=i>16?"la lista del FM-1":i>15?"la muestra":"el pad "+(i+1);cells[i].classList.add("now");
   try{
-    if(delMode){await dev.del(i);await show(i);say(i>15?"Muestra quitada.":`El pad ${i+1} vuelve al sonido de fábrica.`)}
+    if(delMode){await dev.del(i);await show(i);say(i>15?"Muestra quitada.":`El pad ${i+1} está vacío.`)}
     else{const x=cur;say(`Enviando ${x.name}…`);$("pr").value=0;$("pr").hidden=false;const rate=lofi?RATE/2:RATE,s=await mono(await decode(x),rate);let to=i;
       if(i>16){to=(await show(i)).at;if(to<0)throw Error("La lista está llena: 32 sonidos.");room=(await dev.info(to)).room}else await show(i);
       const max=Math.min(room-HEAD,i>15?1e9:rate*4);if(max<rate/20)throw Error("no queda sitio en el FM-1. Quita algún sonido.");
