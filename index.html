@@ -17,6 +17,8 @@ button{cursor:pointer;touch-action:manipulation}
 header{background:var(--y);color:#111;display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
 header b{flex:1;font-size:17px;line-height:1.1}
 #go{background:#111;color:var(--y);border:0;border-radius:4px;font-weight:700;min-height:44px;padding:0 14px}
+header small{font-weight:400;font-size:13px}
+#inst{background:none;color:#111;border:2px solid #111;border-radius:4px;font-weight:700;min-height:44px;padding:0 10px}
 #go.on{background:none;color:#111;border:2px solid #111}
 #st{padding:8px 12px;min-height:38px;font-size:14px;background:var(--p);overflow-wrap:anywhere}
 #st.e{background:#5a1d12;color:#fff}
@@ -72,7 +74,7 @@ progress::-webkit-progress-value{background:var(--y)}
 @media(min-width:760px) and (min-height:500px){body{max-width:760px;margin:auto}}
 @media(max-height:560px) and (orientation:landscape){.d{min-height:34px}.d i{display:inline}}
 </style>
-<header><b>DELAMBEATS<br>Sonidos</b><button id="go">Conectar</button></header>
+<header><b>DELAMBEATS<br>Sonidos <small>v5.1</small></b><button id="inst" hidden>Instalar</button><button id="go">Conectar</button></header>
 <div id="st" role="status">Une el móvil y el FM-1 con un cable USB-C de datos y pulsa Conectar.</div>
 <progress id="pr" max="1" value="0" hidden></progress>
 <div class="tools"><button id="add">+ Archivos</button><button id="dir">+ Carpeta</button><input type="search" id="q" placeholder="Buscar" aria-label="Buscar sonidos"></div>
@@ -313,6 +315,14 @@ $("add").onclick=()=>$("f").click();$("dir").onclick=()=>$("fd").click();
 for(const k of["f","fd"])$(k).onchange=e=>{const l=[...e.target.files];e.target.value="";if(l.length)addFiles(l)};
 $("q").oninput=draw;
 const ready=(async()=>{try{db=await open();lib=(await tx("readonly",s=>s.getAll())).map(({id,name,dir,size})=>({id,name,dir,size}))}catch{say("Este navegador no deja guardar la biblioteca.",1)}draw()})();
-if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+/* instalar: Chrome avisa cuando se puede; ya instalada no lo hace */
+let pide=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();pide=e;$("inst").hidden=false});
+addEventListener("appinstalled",()=>{pide=null;$("inst").hidden=true;say("Instalada. Ábrela desde el icono de DELAMBEATS.")});
+$("inst").onclick=async()=>{const p=pide;if(!p)return;pide=null;$("inst").hidden=true;p.prompt();await p.userChoice};
+/* version nueva: se pone sola en cuanto no se esta usando */
+let nueva=false;const pon=()=>{if(nueva&&!busy&&!ed&&!grab&&!dev){nueva=false;location.reload()}};
+if("serviceWorker"in navigator&&location.protocol==="https:"){const w=navigator.serviceWorker,habia=!!w.controller;let reg=null;
+  w.addEventListener("controllerchange",()=>{nueva=habia;pon()});w.register("sw.js").then(r=>{reg=r});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg?.update().catch(()=>{});pon()})}
 </script>
 </html>
