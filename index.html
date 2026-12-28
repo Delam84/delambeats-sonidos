@@ -48,10 +48,26 @@ progress::-webkit-progress-value{background:var(--y)}
 .d.has b{color:var(--y);font-weight:700}
 .d.ready{border-color:var(--y)}
 .d.now{background:var(--y);color:#111}.d.now b,.d.now i{color:#111}
+#rec[aria-pressed=true]{background:#c9321f;color:#fff;border-color:#ff8d7c;font-weight:700}
 #lofi[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y);font-weight:700}
 #del[aria-pressed=true]{background:#5a1d12;border-color:#ff9282}
-.h{display:flex;gap:8px;align-items:flex-start}.h h2{flex:1;padding-top:8px}
-#del,#lofi{background:none;border:1px solid var(--l);border-radius:4px;min-height:36px;padding:0 10px;font-size:13px}
+.h{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.h button{background:none;border:1px solid var(--l);border-radius:4px;min-height:40px;padding:0 2px;font-size:13px}
+.d.arm{border-color:#ff8d7c}
+#ed{width:100%;max-width:760px;height:100dvh;max-height:none;margin:auto;border:0;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--k);color:var(--t)}
+#ed[open]{display:flex;flex-direction:column;gap:12px}
+#ed h2{margin:0;font-size:18px;color:var(--y);overflow-wrap:anywhere}
+#eh{min-height:44px;margin:0}
+#eh.go{color:#fff;font-weight:700;font-size:20px}
+#wv{width:100%;flex:1 1 180px;min-height:110px;max-height:320px;background:var(--p);touch-action:none;display:block}
+.sl{display:grid;grid-template-columns:78px 1fr 40px;align-items:center;gap:10px;font-size:14px}
+.sl input{width:100%;height:40px;accent-color:var(--y);margin:0}
+.sl output{text-align:right}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bt button{min-height:50px;border-radius:4px;border:1px solid var(--l);background:#2b2b30;padding:4px 8px}
+.bt .m{background:var(--y);color:#111;border-color:var(--y);font-weight:700}
+.bt button:disabled{opacity:.45}
+[hidden]{display:none!important}
 :focus-visible{outline:3px solid #fff;outline-offset:-3px}
 @media(min-width:760px) and (min-height:500px){body{max-width:760px;margin:auto}}
 @media(max-height:560px) and (orientation:landscape){.d{min-height:34px}.d i{display:inline}}
@@ -62,8 +78,11 @@ progress::-webkit-progress-value{background:var(--y)}
 <div class="tools"><button id="add">+ Archivos</button><button id="dir">+ Carpeta</button><input type="search" id="q" placeholder="Buscar" aria-label="Buscar sonidos"></div>
 <div id="dirs"></div>
 <ul id="list"></ul>
-<section id="dst"><div class="h"><h2 id="sel">Toca un sonido para oírlo</h2><button id="lofi" aria-pressed="false">LO-FI</button><button id="del" aria-pressed="false">Quitar</button></div>
+<section id="dst"><h2 id="sel">Toca un sonido para oírlo</h2><div class="h"><button id="rec" aria-pressed="false">Grabar</button><button id="aj">Ajustar</button><button id="lofi" aria-pressed="false">LO-FI</button><button id="del" aria-pressed="false">Quitar</button></div>
 <div id="top"><button class="d" id="src" data-i="16"><i>MUESTRA PARA TROCEAR</i><b>Vacía</b></button><button class="d" id="lst" data-i="17"><i>+ LISTA DEL FM-1</i><b>Para elegir allí</b></button></div><div id="pads"></div></section>
+<dialog id="ed" aria-labelledby="et"><h2 id="et"></h2><p id="eh" role="status"></p><canvas id="wv" aria-label="Onda del sonido. Arrastra los bordes para recortar."></canvas>
+<div id="es"><label class="sl">Tono<input type="range" id="k0" min="-12" max="12" value="0"><output></output></label><label class="sl">Graves<input type="range" id="k1" min="0" max="10" value="0"><output></output></label><label class="sl">Fuerza<input type="range" id="k2" min="0" max="10" value="0"><output></output></label></div>
+<div class="bt"><button id="e-stop" class="m">Parar</button><button id="e-play">Oír</button><button id="e-again">Repetir</button><button id="e-send" class="m"></button><button id="e-save">Guardar en el móvil</button><button id="e-del">Borrar del móvil</button><button id="e-x">Cerrar</button></div></dialog>
 <input type="file" id="f" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.ogg" multiple hidden>
 <input type="file" id="fd" webkitdirectory multiple hidden>
 <script id="core">
@@ -93,7 +112,7 @@ function makeFile(x,name,trim,max,rate=RATE){
   for(let i=0;i<n;i++)o[HEAD+i]=ulaw(x[a+i]*g*Math.min(1,(n-1-i)/64));
   return{data:o,cut,secs:n/rate};
 }
-const WHY={1:"El FM-1 está ocupado: para el beat y sal de las páginas PENDRIVE y MICRO.",3:"El FM-1 no lo permite.",4:"No cabe: borra algún sonido.",5:"Llegó dañado. Repite.",6:"No se pudo guardar: falta sitio en la memoria.",7:"Se perdió el orden. Repite."};
+const WHY={1:"Para el beat en el FM-1 y prueba otra vez.",3:"El FM-1 no lo permite.",4:"No cabe: borra algún sonido.",5:"Llegó dañado. Repite.",6:"No se pudo guardar: falta sitio en la memoria.",7:"Se perdió el orden. Repite."};
 class FM1{
   constructor(send){this.send=send;this.wait=null}
   got(m){const p=parse(m);if(p&&this.wait&&p.cmd===this.wait.cmd&&this.wait.ok(p.b)){const w=this.wait;this.wait=null;w.res(p.b)}}
@@ -144,7 +163,7 @@ function draw(){
   const q=$("q").value.toLowerCase(),v=lib.filter(x=>(!folder||x.dir===folder)&&x.name.toLowerCase().includes(q));
   $("list").replaceChildren(...v.map(x=>{const li=document.createElement("li"),b=document.createElement("button"),s=document.createElement("span"),k=document.createElement("small");
     s.textContent=x.name.replace(/\.[^.]*$/,"");k.textContent=x.size>1e6?(x.size/1e6).toFixed(1)+" MB":Math.ceil(x.size/1e3)+" KB";b.append(s,k);b.setAttribute("aria-pressed",cur===x);b.onclick=()=>choose(x,b);li.append(b);return li}));
-  if(!v.length){const p=document.createElement("p");p.textContent=lib.length?"Nada con ese nombre.":"Añade tu carpeta de bombos, cajas y samples. Se queda guardada en el móvil.";$("list").append(p)}}
+  if(!v.length){const p=document.createElement("p");p.textContent=lib.length?"Nada con ese nombre.":"Añade tu carpeta de bombos, cajas y samples, o pulsa Grabar. Se queda todo en el móvil.";$("list").append(p)}}
 async function decode(x){
   const r=await tx("readonly",s=>s.get(x.id)),c=new OfflineAudioContext(1,1,44100);
   try{return await c.decodeAudioData(await r.blob.arrayBuffer())}catch{throw Error("el móvil no sabe abrir este archivo")}}
@@ -156,27 +175,113 @@ async function mono(b,rate){const n=Math.ceil(Math.min(b.duration,30)*44100),o=n
   p.connect(o.destination);s.start();const y=(await o.startRendering()).getChannelData(0),d=44100/rate;return Float32Array.from({length:Math.ceil(y.length/d)},(_,i)=>y[i*d])}
 const hush=()=>{if(player){try{player.stop()}catch{}player=null}};
 async function choose(x,b){
-  const again=cur===x&&player;hush();cur=x;mode(false);
+  const again=cur===x&&player;hush();cur=x;mode(false);grabMode(false);
   document.querySelectorAll("#list button").forEach(e=>e.setAttribute("aria-pressed",e===b));
   $("sel").textContent=`${x.name.replace(/\.[^.]*$/,"")} → toca un pad`;cells.forEach(c=>c.classList.add("ready"));
   if(again)return;ac=ac||new AudioContext();ac.resume();
   try{const a=await decode(x);if(cur!==x)return;hush();player=ac.createBufferSource();player.buffer=a;player.connect(ac.destination);const p=player;p.onended=()=>{if(player===p)player=null};p.start()}
   catch(e){say(`${x.name}: ${e.message}`,1)}}
 function mode(d){delMode=d;$("del").setAttribute("aria-pressed",d);if(d)$("sel").textContent="Toca lo que quieras quitar del FM-1"}
-$("del").onclick=()=>{hush();mode(!delMode);if(!delMode)$("sel").textContent=cur?`${cur.name.replace(/\.[^.]*$/,"")} → toca un pad`:"Toca un sonido para oírlo"};
+$("del").onclick=()=>{grabMode(false);hush();mode(!delMode);if(!delMode)$("sel").textContent=cur?`${cur.name.replace(/\.[^.]*$/,"")} → toca un pad`:"Toca un sonido para oírlo"};
 /* LO-FI: la mitad de calidad, la mitad de sitio */
 let lofi=false;try{lofi=localStorage.lofi==="1"}catch{}
 $("lofi").setAttribute("aria-pressed",lofi);
 $("lofi").onclick=()=>{lofi=!lofi;$("lofi").setAttribute("aria-pressed",lofi);try{localStorage.lofi=lofi?"1":"0"}catch{}
   say(lofi?"LO-FI: cabe el doble de segundos y suena más oscuro.":"Calidad normal.")};
+/* ---- grabar con el micro del movil */
+/* una toma: mide el ruido, espera el golpe, y si es de pad acaba sola cuando se calla */
+class Toma{
+  constructor(rate,auto,max){Object.assign(this,{rate,auto,max:max*rate,t:0,n:0,st:0,q:0,top:0,lvl:0,ruido:[],pre:[],d:[]})}
+  push(x){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));this.lvl=pk;this.t+=x.length;const s=this.t/this.rate;
+    if(this.st<2){this.pre.push(x);while(this.pre.length*x.length>this.rate*.08)this.pre.shift();
+      if(s<.45){if(s>.12)this.ruido.push(pk);return}
+      if(!this.st){this.piso=this.ruido.sort((a,b)=>a-b)[this.ruido.length>>1]||0;this.thr=Math.min(.3,Math.max(.02,this.piso*3.5));this.st=1}
+      if(pk>this.thr){this.st=2;this.d=this.pre;this.n=this.pre.length*x.length;this.top=pk}else if(s>20)this.st=4;return}
+    if(this.st!==2)return;
+    this.d.push(x);this.n+=x.length;this.top=Math.max(this.top,pk);
+    this.q=pk<Math.max(this.thr*.5,this.top*.04)?this.q+x.length:0;
+    if(this.auto&&this.q>this.rate*.25||this.n>=this.max)this.st=3}
+  end(){const x=new Float32Array(this.n);let k=0;for(const c of this.d){x.set(c,k);k+=c.length}return x}
+}
+/* donde empieza y acaba de verdad, sin el ruido de alrededor */
+function bordes(x,rate,piso=0){let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));const l=Math.max(pk*.05,piso*1.5);let a=0,b=x.length;
+  while(a<b&&Math.abs(x[a])<l)a++;while(b>a&&Math.abs(x[b-1])<l)b--;return a<b?[Math.max(0,a-Math.round(rate*.004)),Math.min(x.length,b+Math.round(rate*.04))]:[0,x.length]}
+const MIC=`registerProcessor("mic",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(512);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n===512){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
+let grab=false,mic=null,ed=null,tk=0,raf=0;
+function grabMode(g){grab=g;$("rec").setAttribute("aria-pressed",g);cells.forEach(c=>c.classList.toggle("arm",g));if(!g){micOff();$("sel").textContent=cur?`${cur.name.replace(/\.[^.]*$/,"")} → toca un pad`:"Toca un sonido para oírlo"}}
+function micOff(){if(mic){mic.s.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic.w.disconnect();mic=null}}
+async function micOn(){
+  if(mic)return;if(!navigator.mediaDevices?.getUserMedia)throw Error("Este navegador no deja usar el micro. Abre la app con Chrome.");
+  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){throw Error(e.name==="NotFoundError"?"No encuentro ningún micro.":"Hace falta permitir el micro. Acepta el aviso, o cámbialo en los permisos del sitio.")}
+  try{ac=ac||new AudioContext();await ac.resume();
+    if(!ac.mic){const u=URL.createObjectURL(new Blob([MIC],{type:"text/javascript"}));await ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);ac.mic=1}
+    const src=ac.createMediaStreamSource(s),w=new AudioWorkletNode(ac,"mic"),z=ac.createGain();z.gain.value=0;src.connect(w).connect(z).connect(ac.destination);
+    mic={s,src,w};w.port.onmessage=e=>ed&&ed.toma&&oye(e.data)}
+  catch(e){s.getTracks().forEach(t=>t.stop());throw Error("No he podido abrir el micro. Cierra otras apps que lo usen.")}}
+$("rec").onclick=async()=>{
+  if(busy)return;if(grab){grabMode(false);return say("Micro apagado.")}
+  hush();mode(false);busy=true;try{await micOn();grabMode(true);$("sel").textContent="Toca el pad donde quieras grabar";say("Toca un pad, espera el aviso y haz el sonido con la boca.")}catch(e){say(e.message,1)}busy=false};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&grab){if(ed&&ed.toma)$("ed").close();grabMode(false)}});
+const lugar=i=>i>16?"Lista del FM-1":i>15?"Muestra para trocear":"Pad "+(i+1);
+async function listen(i){
+  hush();busy=true;try{await micOn()}catch(e){busy=false;grabMode(false);return say(e.message,1)}busy=false;
+  if(ed&&ed.toma)return;ed={to:i,toma:new Toma(ac.sampleRate,i!==16,i===16?30:4)};view()}
+async function oye(b){const t=ed.toma,was=t.st;t.push(b);if(t.st!==was)view();if(t.st===3)fin();if(t.st===4){ed.toma=null;ed.x=null;view("No he oído nada. Acerca la boca al micro y repite.")}}
+async function fin(){const e=ed,t=e.toma;e.toma=null;const x=t.end(),r=t.rate;
+  const o=new OfflineAudioContext(1,Math.max(1,Math.ceil(x.length*44100/r)),44100),b=o.createBuffer(1,x.length,r);b.copyToChannel(x,0);const s=o.createBufferSource();s.buffer=b;s.connect(o.destination);s.start();
+  e.x=(await o.startRendering()).getChannelData(0);if(ed!==e)return;[e.a,e.b]=bordes(e.x,44100,t.piso);abre()}
+/* ---- ajustar */
+$("aj").onclick=async()=>{if(busy)return;if(!cur)return say("Primero toca un sonido de la lista.",1);hush();grabMode(false);mode(false);
+  try{const x=cur,b=await decode(x),m=new Float32Array(Math.min(b.length,44100*30));for(let c=0;c<b.numberOfChannels;c++){const y=b.getChannelData(c);for(let i=0;i<m.length;i++)m[i]+=y[i]/b.numberOfChannels}
+    ed={item:x,x:m,a:0,b:m.length};abre(1)}catch(e){say(`${cur.name}: ${e.message}`,1)}};
+function abre(quiet){for(const i of[0,1,2])$("k"+i).value=0;view();if(!quiet)oir()}
+function view(msg){const e=ed;if(!e)return;const t=e.toma,ok=!!e.x&&!t,d=$("ed");if(!d.open)d.showModal();
+  $("et").textContent=e.item?e.item.name.replace(/\.[^.]*$/,""):lugar(e.to);
+  $("eh").textContent=msg||(t?["Silencio un momento…","¡Ahora! Haz el sonido","Grabando…"][t.st]||"":ok?"Arrastra los bordes para recortar.":"");$("eh").className=t&&t.st?"go":"";
+  $("es").hidden=$("e-play").hidden=$("e-save").hidden=!ok;$("e-stop").hidden=!(t&&t.st===2);$("e-again").hidden=!!(t||e.item);
+  $("e-send").hidden=!ok||!!e.item;$("e-send").disabled=!dev;$("e-send").textContent=dev?(e.to>16?"Enviar a la lista":e.to>15?"Enviar a la muestra":`Enviar al pad ${e.to+1}`):"Conecta el FM-1 para enviar";
+  $("e-del").hidden=!e.item;$("e-del").textContent="Borrar del móvil";
+  document.querySelectorAll("#es input").forEach((k,i)=>k.nextElementSibling.textContent=(!i&&k.value>0?"+":"")+k.value);onda()}
+function onda(){cancelAnimationFrame(raf);const c=$("wv"),r=devicePixelRatio||1,w=c.width=Math.max(1,c.clientWidth*r|0),h=c.height=Math.max(1,c.clientHeight*r|0),g=c.getContext("2d"),e=ed;if(!e)return;
+  if(e.toma){const t=e.toma;g.fillStyle=t.st===2?"#ff5a42":"#f4bd18";const k=Math.min(1,Math.sqrt(t.lvl));g.fillRect(0,h*(1-k)/2,w,Math.max(2,h*k));raf=requestAnimationFrame(onda);return}
+  if(!e.x)return;let pk=1e-4;for(const v of e.x)pk=Math.max(pk,Math.abs(v));const n=e.x.length;
+  for(let i=0;i<w;i++){const p=Math.floor(i*n/w),q=Math.max(p+1,Math.floor((i+1)*n/w)),st=Math.max(1,(q-p)>>6);let m=0;for(let j=p;j<q&&j<n;j+=st)m=Math.max(m,Math.abs(e.x[j]));m=m/pk*h*.46;g.fillStyle=p>=e.a&&p<e.b?"#f4bd18":"#55555c";g.fillRect(i,h/2-m,1,Math.max(1,m*2))}
+  g.fillStyle="#fff";for(const v of[e.a,e.b]){const x=Math.min(w-3*r,Math.max(0,v/n*w-1.5*r));g.fillRect(x,0,3*r,h);g.fillRect(Math.min(w-14*r,Math.max(0,x-5.5*r)),h/2-16*r,14*r,32*r)}}
+{const c=$("wv"),at=v=>{const r=c.getBoundingClientRect();return Math.max(0,Math.min(1,(v.clientX-r.left)/r.width))*ed.x.length|0};let g=null;
+  c.onpointerdown=v=>{if(!ed||!ed.x||ed.toma)return;const p=at(v);g=Math.abs(p-ed.a)<Math.abs(p-ed.b)?"a":"b";try{c.setPointerCapture(v.pointerId)}catch{}c.onpointermove(v)};
+  c.onpointermove=v=>{if(!g||!ed||!ed.x)return;const p=at(v),k=Math.min(882,ed.x.length);if(g==="a")ed.a=Math.max(0,Math.min(p,ed.b-k));else ed.b=Math.min(ed.x.length,Math.max(p,ed.a+k));onda()};
+  c.onpointerup=()=>{if(g){g=null;oir()}};c.onpointercancel=()=>{g=null}}
+/* el sonido con sus ajustes, a 44100 y al maximo sin saturar */
+async function forja(e){const [t,gr,fz]=[0,1,2].map(i=>+$("k"+i).value),pr=2**(t/12),n=e.b-e.a,o=new OfflineAudioContext(1,Math.max(64,Math.ceil(n/pr)),44100),b=o.createBuffer(1,n,44100),d=b.getChannelData(0);let pk=1e-4;
+  for(let i=0;i<n;i++){d[i]=e.x[e.a+i];pk=Math.max(pk,Math.abs(d[i]))}
+  for(let i=0;i<n;i++)d[i]*=Math.min(1,i/44,(n-1-i)/330)/pk;
+  const s=o.createBufferSource();s.buffer=b;s.playbackRate.value=pr;let p=s;
+  if(gr){const f=o.createBiquadFilter();f.type="lowshelf";f.frequency.value=140;f.gain.value=gr*1.8;p=p.connect(f)}
+  if(fz){const k=1+fz*.9,c=new Float32Array(1025),q=o.createGain(),w=o.createWaveShaper();q.gain.value=.25;for(let i=0;i<1025;i++)c[i]=Math.tanh((i/512-1)*4*k);w.curve=c;w.oversample="4x";p=p.connect(q).connect(w)}
+  p.connect(o.destination);s.start();const r=await o.startRendering(),y=r.getChannelData(0);pk=1e-4;for(const v of y)pk=Math.max(pk,Math.abs(v));for(let i=0;i<y.length;i++)y[i]*=.95/pk;return r}
+async function oir(){const e=ed,k=++tk;if(!e||!e.x)return;const b=await forja(e);if(k!==tk||ed!==e||e.toma)return;hush();ac=ac||new AudioContext();ac.resume();const p=player=ac.createBufferSource();p.buffer=b;p.connect(ac.destination);p.onended=()=>{if(player===p)player=null};p.start()}
+document.querySelectorAll("#es input").forEach((k,i)=>{k.oninput=()=>k.nextElementSibling.textContent=(!i&&k.value>0?"+":"")+k.value;k.onchange=oir});
+function wav(y){const v=new DataView(new ArrayBuffer(44+y.length*2)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));t(0,"RIFF");v.setUint32(4,36+y.length*2,true);t(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);t(36,"data");v.setUint32(40,y.length*2,true);for(let i=0;i<y.length;i++)v.setInt16(44+i*2,Math.round(y[i]*32767),true);return v.buffer}
+async function guarda(){const e=ed,y=(await forja(e)).getChannelData(0),dir=e.item?"Ajustados":"Grabados",base=e.item?e.item.name.replace(/\.[^.]*$/,"").slice(0,12):e.to>16?"Voz":e.to>15?"Toma":"Pad"+(e.to+1);
+  let k=1;while(lib.some(x=>x.id===`${dir}/${base}-${k}.wav`))k++;const name=`${base}-${k}.wav`,o={id:dir+"/"+name,name,dir,size:44+y.length*2};
+  try{await tx("readwrite",s=>s.put({...o,blob:new Blob([wav(y)],{type:"audio/wav"})}))}catch{throw Error("No queda sitio en el móvil.")}
+  navigator.storage?.persist?.();lib.push(o);cur=o;draw();cells.forEach(c=>c.classList.add("ready"));$("sel").textContent=grab?"Toca el pad donde quieras grabar":`${base}-${k} → toca un pad`;return o}
+let sv=false;
+async function acaba(send){if(sv||!ed||!ed.x)return;sv=true;const to=ed.to;try{const o=await guarda();$("ed").close();if(send)await touch(to,1);else say(`Guardado en el móvil: ${o.dir}, ${o.name}`)}catch(e){view(e.message)}sv=false}
+$("e-send").onclick=()=>acaba(1);$("e-save").onclick=()=>acaba(0);$("e-play").onclick=oir;$("e-again").onclick=()=>{const i=ed.to;ed=null;listen(i)};
+$("e-stop").onclick=()=>{if(ed&&ed.toma&&ed.toma.st===2){ed.toma.st=3;fin()}};$("e-x").onclick=()=>$("ed").close();
+$("ed").onclose=()=>{tk++;hush();cancelAnimationFrame(raf);ed=null};
+$("e-del").onclick=async()=>{const b=$("e-del"),x=ed.item;if(!/Toca/.test(b.textContent)){b.textContent="Toca otra vez: lo borra";return}
+  try{await tx("readwrite",s=>s.delete(x.id));lib=lib.filter(q=>q!==x);cur=null;cells.forEach(c=>c.classList.remove("ready"));$("sel").textContent="Toca un sonido para oírlo";$("ed").close();draw();say(`Borrado del móvil: ${x.name}`)}catch{view("No se ha podido borrar.")}};
 /* ---- FM-1 */
 for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const i=r*4+c,d=document.createElement("button");d.className="d";d.dataset.i=i;d.innerHTML=`<i>${i+1}</i><b>De fábrica</b>`;$("pads").append(d)}
 document.querySelectorAll(".d").forEach(d=>{cells[+d.dataset.i]=d;d.onclick=()=>touch(+d.dataset.i)});
 let room=0;
 async function show(i){if(i>16){const l=await dev.list();cells[17].classList.toggle("has",!!l.n);cells[17].querySelector("b").textContent=`${l.n} de 32`;return l}
   const f=await dev.info(i),d=cells[i];room=f.room;d.classList.toggle("has",!!f.size);d.querySelector("b").textContent=f.size?(i>15?`${f.name} · ${f.secs.toFixed(1)} s`:f.name):i>15?"Vacía":"De fábrica"}
-async function touch(i){
-  if(busy)return;if(!dev)return say("Primero conecta el FM-1.",1);if(!delMode&&!cur)return say("Primero toca un sonido de la lista.",1);
+async function touch(i,sent){
+  if(busy)return;if(grab&&!sent)return listen(i);if(!dev)return say("Primero conecta el FM-1.",1);if(!delMode&&!cur)return say("Primero toca un sonido de la lista.",1);
   if(delMode&&i>16)return say("Los de la lista se borran en el FM-1: LISTA, carpeta MIOS, LFO dos veces.");
   busy=true;hush();const where=i>16?"la lista del FM-1":i>15?"la muestra":"el pad "+(i+1);cells[i].classList.add("now");
   try{
@@ -202,7 +307,7 @@ $("go").onclick=async()=>{
     if(dev)break}
   if(!dev){busy=false;return say(old?"Ese FM-1 tiene otro programa. Hace falta DELAMBEATS FM1 DAW.":"No encuentro el FM-1. Mira que esté encendido, que el cable sea de datos y que el móvil tenga OTG activado.",1)}
   a.onstatechange=e=>{if(e.port.state==="disconnected"&&dev){off();say("FM-1 desconectado.",1)}};
-  try{for(let i=16;i>=0;i--)await show(i);delete $("top").dataset.old;try{await show(17)}catch(e){if(/contesta/.test(e.message))throw e;$("top").dataset.old=1}$("go").textContent="Conectado";$("go").className="on";say("Conectado. Toca un sonido y después un pad.")}catch(e){off();say(e.message,1)}
+  try{for(let i=16;i>=0;i--)await show(i);delete $("top").dataset.old;try{await show(17)}catch(e){if(/contesta/.test(e.message))throw e;$("top").dataset.old=1}$("go").textContent="Conectado";$("go").className="on";say("Conectado. Toca un sonido y después un pad, o pulsa Grabar.")}catch(e){off();say(e.message,1)}
   busy=false};
 $("add").onclick=()=>$("f").click();$("dir").onclick=()=>$("fd").click();
 for(const k of["f","fd"])$(k).onchange=e=>{const l=[...e.target.files];e.target.value="";if(l.length)addFiles(l)};
