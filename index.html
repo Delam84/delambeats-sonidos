@@ -3,12 +3,12 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4bd18">
+<meta name="theme-color" content="#68d628">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <title>DELAMBEATS Sonidos</title>
 <style>
-:root{--y:#f4bd18;--k:#111;--p:#1d1d20;--l:#38383d;--g:#a5a5aa;--t:#f3f3f1}
+:root{--y:#68d628;--k:#111;--p:#1d1d20;--l:#38383d;--g:#a5a5aa;--t:#f3f3f1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--k);color:var(--t);font:16px/1.35 ui-monospace,"Roboto Mono",Menlo,monospace;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
@@ -74,7 +74,7 @@ progress::-webkit-progress-value{background:var(--y)}
 @media(min-width:760px) and (min-height:500px){body{max-width:760px;margin:auto}}
 @media(max-height:560px) and (orientation:landscape){.d{min-height:34px}.d i{display:inline}}
 </style>
-<header><b>DELAMBEATS<br>Sonidos <small>v5.1</small></b><button id="inst" hidden>Instalar</button><button id="go">Conectar</button></header>
+<header><b>DELAMBEATS<br>Sonidos <small>v5.2</small></b><button id="inst" hidden>Instalar</button><button id="go">Conectar</button></header>
 <div id="st" role="status">Une el móvil y el FM-1 con un cable USB-C de datos y pulsa Conectar.</div>
 <progress id="pr" max="1" value="0" hidden></progress>
 <div class="tools"><button id="add">+ Archivos</button><button id="dir">+ Carpeta</button><input type="search" id="q" placeholder="Buscar" aria-label="Buscar sonidos"></div>
@@ -246,9 +246,9 @@ function view(msg){const e=ed;if(!e)return;const t=e.toma,ok=!!e.x&&!t,d=$("ed")
   $("e-del").hidden=!e.item;$("e-del").textContent="Borrar del móvil";
   document.querySelectorAll("#es input").forEach((k,i)=>k.nextElementSibling.textContent=(!i&&k.value>0?"+":"")+k.value);onda()}
 function onda(){cancelAnimationFrame(raf);const c=$("wv"),r=devicePixelRatio||1,w=c.width=Math.max(1,c.clientWidth*r|0),h=c.height=Math.max(1,c.clientHeight*r|0),g=c.getContext("2d"),e=ed;if(!e)return;
-  if(e.toma){const t=e.toma;g.fillStyle=t.st===2?"#ff5a42":"#f4bd18";const k=Math.min(1,Math.sqrt(t.lvl));g.fillRect(0,h*(1-k)/2,w,Math.max(2,h*k));raf=requestAnimationFrame(onda);return}
+  if(e.toma){const t=e.toma;g.fillStyle=t.st===2?"#ff5a42":"#68d628";const k=Math.min(1,Math.sqrt(t.lvl));g.fillRect(0,h*(1-k)/2,w,Math.max(2,h*k));raf=requestAnimationFrame(onda);return}
   if(!e.x)return;let pk=1e-4;for(const v of e.x)pk=Math.max(pk,Math.abs(v));const n=e.x.length;
-  for(let i=0;i<w;i++){const p=Math.floor(i*n/w),q=Math.max(p+1,Math.floor((i+1)*n/w)),st=Math.max(1,(q-p)>>6);let m=0;for(let j=p;j<q&&j<n;j+=st)m=Math.max(m,Math.abs(e.x[j]));m=m/pk*h*.46;g.fillStyle=p>=e.a&&p<e.b?"#f4bd18":"#55555c";g.fillRect(i,h/2-m,1,Math.max(1,m*2))}
+  for(let i=0;i<w;i++){const p=Math.floor(i*n/w),q=Math.max(p+1,Math.floor((i+1)*n/w)),st=Math.max(1,(q-p)>>6);let m=0;for(let j=p;j<q&&j<n;j+=st)m=Math.max(m,Math.abs(e.x[j]));m=m/pk*h*.46;g.fillStyle=p>=e.a&&p<e.b?"#68d628":"#55555c";g.fillRect(i,h/2-m,1,Math.max(1,m*2))}
   g.fillStyle="#fff";for(const v of[e.a,e.b]){const x=Math.min(w-3*r,Math.max(0,v/n*w-1.5*r));g.fillRect(x,0,3*r,h);g.fillRect(Math.min(w-14*r,Math.max(0,x-5.5*r)),h/2-16*r,14*r,32*r)}}
 {const c=$("wv"),at=v=>{const r=c.getBoundingClientRect();return Math.max(0,Math.min(1,(v.clientX-r.left)/r.width))*ed.x.length|0};let g=null;
   c.onpointerdown=v=>{if(!ed||!ed.x||ed.toma)return;const p=at(v);g=Math.abs(p-ed.a)<Math.abs(p-ed.b)?"a":"b";try{c.setPointerCapture(v.pointerId)}catch{}c.onpointermove(v)};
